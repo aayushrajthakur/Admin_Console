@@ -22,7 +22,7 @@ function MapController({ users, selectedUser }: { users: UserLocation[]; selecte
   useEffect(() => {
     if (selectedUser) {
       map.flyTo([selectedUser.latitude, selectedUser.longitude], 15, {
-        duration: 1.5, // Smooth animation duration in seconds
+        duration: 1.5,
       });
     }
   }, [selectedUser, map]);
@@ -31,7 +31,7 @@ function MapController({ users, selectedUser }: { users: UserLocation[]; selecte
     if (users.length > 0 && !selectedUser) {
       const bounds = users.map(user => [user.latitude, user.longitude] as [number, number]);
       if (bounds.length > 1) {
-        map.fitBounds(bounds, { padding: [20, 20] });
+        map.fitBounds(bounds, { padding: [50, 50] });
       } else {
         map.setView(bounds[0], 12);
       }
@@ -63,7 +63,7 @@ export default function LocationMap({ users, selectedUser, onUserClick, realTime
     if (mapRef.current && users.length > 0) {
       const bounds = users.map(user => [user.latitude, user.longitude] as [number, number]);
       if (bounds.length > 1) {
-        mapRef.current.fitBounds(bounds, { padding: [20, 20] });
+        mapRef.current.fitBounds(bounds, { padding: [50, 50] });
       } else {
         mapRef.current.setView(bounds[0], 12);
       }
@@ -118,38 +118,39 @@ export default function LocationMap({ users, selectedUser, onUserClick, realTime
       {
         enableHighAccuracy: true,
         timeout: 10000,
-        maximumAge: 300000, // 5 minutes
+        maximumAge: 300000,
       }
     );
   };
 
   const getTileLayerUrl = () => {
-    return mapLayer === 'streets' 
-      ? 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+    return mapLayer === 'streets'
+      ? 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
       : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   };
 
   const getTileLayerAttribution = () => {
     return mapLayer === 'streets'
-      ? '© OpenStreetMap contributors'
-      : '© Esri, DigitalGlobe, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community';
+      ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      : 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community';
   };
 
   return (
-    <div className="flex-1 relative">
+    <div className="h-full w-full relative">
       <MapContainer
         center={[40.7128, -74.0060]}
         zoom={12}
         className="w-full h-full"
         ref={mapRef}
+        zoomControl={false}
       >
         <TileLayer
           url={getTileLayerUrl()}
           attribution={getTileLayerAttribution()}
         />
-        
+
         <MapController users={users} selectedUser={selectedUser} />
-        
+
         {users.map((user) => (
           <UserMarker
             key={user.username}
@@ -183,14 +184,14 @@ export default function LocationMap({ users, selectedUser, onUserClick, realTime
       </MapContainer>
 
       {/* Map Controls */}
-      <div className="absolute top-4 right-4 space-y-2 z-[1000]">
+      <div className="absolute top-20 right-4 space-y-2 z-[400]">
         {/* Zoom Controls */}
-        <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
+        <div className="glass rounded-lg overflow-hidden shadow-lg">
           <Button
             variant="ghost"
             size="sm"
             onClick={handleZoomIn}
-            className="w-10 h-10 rounded-none border-b border-gray-200 hover:bg-gray-50"
+            className="w-10 h-10 rounded-none border-b border-gray-200/20 hover:bg-white/20"
           >
             <Plus className="h-4 w-4" />
           </Button>
@@ -198,37 +199,40 @@ export default function LocationMap({ users, selectedUser, onUserClick, realTime
             variant="ghost"
             size="sm"
             onClick={handleZoomOut}
-            className="w-10 h-10 rounded-none hover:bg-gray-50"
+            className="w-10 h-10 rounded-none hover:bg-white/20"
           >
             <Minus className="h-4 w-4" />
           </Button>
         </div>
 
         {/* Additional Controls */}
-        <div className="bg-white rounded-lg shadow-md border border-gray-200 p-2 space-y-2">
+        <div className="glass rounded-lg p-1 space-y-1 shadow-lg">
           <Button
             variant="ghost"
             size="sm"
             onClick={handleCenterMap}
-            className="w-10 h-10 hover:bg-gray-50"
+            className="w-10 h-10 hover:bg-white/20 rounded-md"
+            title="Fit to Bounds"
           >
             <Maximize2 className="h-4 w-4" />
           </Button>
-          
+
           <Button
             variant="ghost"
             size="sm"
             onClick={handleToggleLayer}
-            className="w-10 h-10 hover:bg-gray-50"
+            className="w-10 h-10 hover:bg-white/20 rounded-md"
+            title="Toggle Layer"
           >
             <Layers className="h-4 w-4" />
           </Button>
-          
+
           <Button
             variant="ghost"
             size="sm"
             onClick={onToggleRealTime}
-            className={`w-10 h-10 ${realTimeEnabled ? 'text-green-600 hover:bg-green-50' : 'hover:bg-gray-50'}`}
+            className={`w-10 h-10 rounded-md ${realTimeEnabled ? 'text-green-600 bg-green-50/20' : 'hover:bg-white/20'}`}
+            title="Toggle Real-time"
           >
             <Radio className="h-4 w-4" />
           </Button>
@@ -237,22 +241,11 @@ export default function LocationMap({ users, selectedUser, onUserClick, realTime
             variant="ghost"
             size="sm"
             onClick={handleGetLocation}
-            className="w-10 h-10 hover:bg-gray-50"
+            className="w-10 h-10 hover:bg-white/20 rounded-md"
             title="Get My Location"
           >
             <MapPin className="h-4 w-4" />
           </Button>
-        </div>
-      </div>
-
-      {/* Map Status Indicator */}
-      <div className="absolute bottom-4 left-4 bg-white rounded-lg shadow-md border border-gray-200 px-3 py-2 z-[1000]">
-        <div className="flex items-center space-x-2">
-          <div className={`w-2 h-2 rounded-full ${realTimeEnabled ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`} />
-          <span className="text-sm text-gray-600">
-            {realTimeEnabled ? 'Real-time tracking active' : 'Real-time tracking disabled'}
-          </span>
-          <span className="text-xs text-gray-400">• Updates every 30s</span>
         </div>
       </div>
     </div>

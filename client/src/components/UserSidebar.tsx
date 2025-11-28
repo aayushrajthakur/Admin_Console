@@ -1,10 +1,10 @@
 import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
-import { RefreshCw, Search, Users, List, MapPin } from 'lucide-react';
+import { RefreshCw, Search, Users, MapPin, Clock } from 'lucide-react';
 import { UserLocation } from '@shared/schema';
 import DeleteUserButton from './DeleteUserButton';
+import { motion } from 'framer-motion';
 
 interface UserSidebarProps {
   users: UserLocation[];
@@ -36,149 +36,125 @@ export default function UserSidebar({ users, isLoading, onRefresh, onUserClick }
     const now = Date.now();
     const diff = now - timestamp;
     const minutes = Math.floor(diff / 60000);
-    
+
     if (minutes < 1) return 'Just now';
-    if (minutes < 60) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+    if (minutes < 60) return `${minutes}m ago`;
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-    const days = Math.floor(hours / 24);
-    return `${days} day${days > 1 ? 's' : ''} ago`;
+    if (hours < 24) return `${hours}h ago`;
+    return `${Math.floor(hours / 24)}d ago`;
   };
 
   const getUserInitial = (username: string) => username.charAt(0).toUpperCase();
 
   const getAvatarColor = (username: string) => {
-    const colors = ['bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-orange-500', 'bg-pink-500', 'bg-indigo-500'];
+    const colors = [
+      'bg-gradient-to-br from-blue-400 to-blue-600',
+      'bg-gradient-to-br from-purple-400 to-purple-600',
+      'bg-gradient-to-br from-pink-400 to-pink-600',
+      'bg-gradient-to-br from-orange-400 to-orange-600',
+      'bg-gradient-to-br from-emerald-400 to-emerald-600'
+    ];
     const index = username.charCodeAt(0) % colors.length;
     return colors[index];
   };
 
-  const onlineUsers = users.filter(user => user.isOnline).length;
-  const recentUsers = users.filter(user => Date.now() - user.timestamp < 3600000).length; // Last hour
-
   return (
-    <div className="w-80 bg-white shadow-lg border-r border-gray-200 flex flex-col">
-      {/* Controls Panel */}
-      <div className="p-4 border-b border-gray-200">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">User Locations</h2>
+    <div className="h-full glass-panel rounded-2xl flex flex-col overflow-hidden">
+      {/* Header & Controls */}
+      <div className="p-6 space-y-6 bg-white/50 dark:bg-black/20 backdrop-blur-sm">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
+              Tracker
+            </h2>
+            <p className="text-xs text-muted-foreground font-medium">
+              {users.length} Devices Active
+            </p>
+          </div>
           <Button
             variant="ghost"
-            size="sm"
+            size="icon"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="p-2 text-primary hover:bg-blue-50"
+            className="hover:bg-white/50 rounded-full"
           >
             <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           </Button>
         </div>
 
         <div className="space-y-3">
-          <div className="relative">
+          <div className="relative group">
             <Input
               type="text"
-              placeholder="Search users..."
+              placeholder="Search devices..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
+              className="pl-10 bg-white/50 border-transparent focus:border-primary/20 focus:bg-white transition-all rounded-xl"
             />
-            <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
           </div>
-          
-          <div className="flex space-x-2">
-            <Button
-              variant={showOnlineOnly ? "default" : "outline"}
-              size="sm"
-              onClick={() => setShowOnlineOnly(!showOnlineOnly)}
-              className="flex-1"
-            >
-              <Users className="h-4 w-4 mr-1" />
-              Online Only
-            </Button>
-            
-            <Button variant="outline" size="sm" className="px-3">
-              <List className="h-4 w-4" />
-            </Button>
-          </div>
+
+          <Button
+            variant={showOnlineOnly ? "default" : "outline"}
+            size="sm"
+            onClick={() => setShowOnlineOnly(!showOnlineOnly)}
+            className={`w-full justify-start rounded-xl ${!showOnlineOnly && 'bg-white/50 border-transparent hover:bg-white'}`}
+          >
+            <Users className="h-4 w-4 mr-2" />
+            {showOnlineOnly ? 'Showing Online Only' : 'Show All Devices'}
+          </Button>
         </div>
       </div>
 
       {/* User List */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-2">
         {isLoading ? (
-          <div className="p-8 text-center">
-            <RefreshCw className="h-8 w-8 animate-spin text-gray-400 mx-auto mb-2" />
-            <p className="text-gray-500">Loading user locations...</p>
+          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
+            <RefreshCw className="h-8 w-8 animate-spin mb-2 opacity-50" />
+            <span className="text-sm">Syncing...</span>
           </div>
         ) : filteredUsers.length === 0 ? (
-          <div className="p-8 text-center">
-            <MapPin className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No users found</h3>
-            <p className="text-gray-500">
-              {users.length === 0 
-                ? "Users will appear here once they start sharing their location."
-                : "Try adjusting your search or filter criteria."}
-            </p>
+          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
+            <MapPin className="h-8 w-8 mb-2 opacity-20" />
+            <span className="text-sm">No devices found</span>
           </div>
         ) : (
-          filteredUsers.map((user) => (
-            <div
+          filteredUsers.map((user, index) => (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.05 }}
               key={user.username}
-              className="p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors"
+              className="glass-card rounded-xl p-3 cursor-pointer group relative overflow-hidden"
               onClick={() => onUserClick(user)}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between relative z-10">
                 <div className="flex items-center space-x-3">
                   <div className="relative">
-                    <div className={`w-10 h-10 ${getAvatarColor(user.username)} text-white rounded-full flex items-center justify-center font-medium`}>
+                    <div className={`w-10 h-10 ${getAvatarColor(user.username)} text-white rounded-full flex items-center justify-center font-bold shadow-md`}>
                       {getUserInitial(user.username)}
                     </div>
-                    <div 
-                      className={`absolute -bottom-1 -right-1 w-4 h-4 border-2 border-white rounded-full ${
-                        user.isOnline ? 'bg-green-500 animate-pulse' : 'bg-gray-400'
-                      }`}
+                    <div
+                      className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 border-2 border-white rounded-full ${user.isOnline ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]' : 'bg-gray-400'
+                        }`}
                     />
                   </div>
-                  <div className="flex-1">
-                    <h3 className="font-medium text-gray-900">{user.username}</h3>
-                    <p className="text-sm text-gray-500">{formatTimestamp(user.timestamp)}</p>
-                  </div>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <div className="text-right">
-                    <div className="text-xs text-gray-400">
-                      {user.latitude.toFixed(4)}, {user.longitude.toFixed(4)}
+                  <div>
+                    <h3 className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors">
+                      {user.username}
+                    </h3>
+                    <div className="flex items-center text-xs text-muted-foreground">
+                      <Clock className="w-3 h-3 mr-1" />
+                      {formatTimestamp(user.timestamp)}
                     </div>
-                    {user.accuracy && (
-                      <div className="text-xs text-gray-500 mt-1">
-                        ±{user.accuracy}m accuracy
-                      </div>
-                    )}
                   </div>
-                  <DeleteUserButton user={user} onUserDeleted={onRefresh} />
                 </div>
+
+                <DeleteUserButton user={user} onUserDeleted={onRefresh} />
               </div>
-            </div>
+            </motion.div>
           ))
         )}
-      </div>
-
-      {/* Statistics Panel */}
-      <div className="p-4 bg-gray-50 border-t border-gray-200">
-        <div className="grid grid-cols-3 gap-4 text-center">
-          <div>
-            <div className="text-2xl font-bold text-primary">{users.length}</div>
-            <div className="text-xs text-gray-500">Total Users</div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-green-500">{onlineUsers}</div>
-            <div className="text-xs text-gray-500">Online</div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-orange-500">{recentUsers}</div>
-            <div className="text-xs text-gray-500">Recent</div>
-          </div>
-        </div>
       </div>
     </div>
   );
